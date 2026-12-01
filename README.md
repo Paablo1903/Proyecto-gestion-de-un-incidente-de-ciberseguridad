@@ -55,6 +55,7 @@ Varios empleados reciben un correo que simula proceder de Recursos Humanos. Uno 
 | OpenSSL | Firma digital y cifrado simétrico | 1.5 |
 | PowerShell (`Get-ComputerInfo`, `Get-LocalUser`, `Get-MpComputerStatus`, `Get-NetFirewallProfile`, `Get-HotFix`, `Get-Package`…) | Auditoría del puesto Windows | 2.3 y 2.4 |
 | PowerShell (`Get-Content`, `Select-String`) y Outlook | Análisis del correo simulado | 3.3 |
+| PowerShell (`Get-NetTCPConnection`) y `netstat` | Conexiones activas y puertos en escucha | 3.4 |
 | Wireshark | Análisis de tráfico | 3.4 |
 | Python 3 (scripts propios) | Análisis automático del correo, detección de beaconing y verificación de integridad | Anexo A |
 
@@ -847,7 +848,18 @@ Intervalos de ~60 s con tamaño casi constante = beacon. El pico de 4,3 MB es in
 #### 5. Conclusión
 Patrón compatible con malware con C2 sobre HTTPS y reconocimiento interno. Las conexiones no demuestran qué datos salieron: hay que cruzar el volumen de subida con la auditoría del servidor de ficheros (eventos 5140/5145). Esto es decisivo para la obligación de notificar.
 
-#### 6. Captura de tráfico con Wireshark
+#### 6. Conexiones activas del equipo (PowerShell)
+```powershell
+Get-NetTCPConnection -State Established
+netstat -ano
+```
+![Conexiones activas con Get-NetTCPConnection y netstat -ano](capturas/conexiones-powershell.png)
+
+Listé las conexiones TCP establecidas de mi equipo (`192.168.0.17`) con `Get-NetTCPConnection` y los puertos en escucha con `netstat -ano`; ambos comandos muestran el PID del proceso propietario de cada conexión. La mayoría de las conexiones salen hacia IP públicas por el puerto 443 (HTTPS), con alguna por el 80, y hay varias conexiones locales entre puertos de `127.0.0.1`. Destacan tres conexiones a puertos menos habituales: `136.92.5.107:7500` (PID 4524), `155.133.246.36:27018` (PID 17484) y `74.125.71.188:5228` (PID 22252). `netstat` muestra además puertos en escucha como el 135 y el 445 (SMB, PID 4), este último relevante por el movimiento lateral del caso.
+
+Esta captura es una instantánea, así que no permite ver la periodicidad de las conexiones, que es lo que delata el beaconing. Sí permite el primer paso del análisis de este apartado: identificar qué proceso abre cada conexión (con `Get-Process -Id <PID>` y `Get-AuthenticodeSignature`, como se describe en «Cómo se analiza») y descartar las que corresponden a programas conocidos. Sin resolver los PID no se puede determinar qué programa abre cada conexión. A diferencia del escenario simulado, aquí no se ha filtrado por ninguna IP concreta: en PC-ADM-07 se filtraría por `203.0.113.45`.
+
+#### 7. Captura de tráfico con Wireshark
 Capturé tráfico en la interfaz Wi-Fi de mi equipo mientras navegaba y apliqué el filtro `tcp.port == 443`, que aísla el tráfico HTTPS.
 
 ![Wireshark con el filtro tcp.port == 443](capturas/wireshark_tcp443.png)
