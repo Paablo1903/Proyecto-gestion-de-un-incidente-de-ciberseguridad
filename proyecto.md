@@ -884,6 +884,7 @@ Get-Process -Id 4524,17484,22252 -ErrorAction SilentlyContinue |
   Select-Object Id, ProcessName, Path, StartTime
 ```
 **Resultado obtenido en PowerShell (captura `capturas/procesos-pid.png`):**
+![Resultado de Get-Process para los PID 4524, 17484 y 22252](capturas/procesos-pid.png)
 
 En la captura aportada para esta consulta aparecen dos procesos:
 
